@@ -34,7 +34,7 @@ its microVM skill instead, and this repo's skill is installed as
 
 1. `dsh --version` succeeds and resolves to a global install
    (on Windows, `%APPDATA%\npm\dsh*`), not an `_npx` cache. Install / update:
-   `npm install -g @deepseek-ai/dsh --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,@google/genai,protobufjs`
+   `npm install -g @deepseek-ai/dsh@latest --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,protobufjs`
    (re-pass `--allow-scripts` on every update, or native modules are skipped).
 2. `dsh --profile headless --help` exits 0.
 3. `DEEPSEEK_API_KEY` and `BRAVE_API_KEY` are set as **environment variables** (Windows user
@@ -61,7 +61,7 @@ See `skills/handoff/SKILL.md`. Its flow:
    with expected results. Parallel work names independent workstreams (files owned, steps,
    own acceptance command, plus a final integration step) or says `None — do it
    sequentially.`; the executor prompt tells dsh to delegate listed workstreams with its
-   team and subagent tools. Constraints always forbid commit/push/branch switches and edits
+   `subagent` tool. Constraints always forbid commit/push/branch switches and edits
    outside Files to touch. Tool-dependent Acceptance commands are then tried on a small
    example in a temporary directory outside the repo; a command that fails is fixed in the
    plan, and one that cannot be tried is reported as unchecked.
@@ -102,13 +102,16 @@ Changes made:
 ]
 ```
 
-- Agent Teams ships inside `dsh-base` from `0.2.2-rc.2` onward. The separate
-  `@deepseek-ai/dsh-experimental-agent-team-profile` bundle was removed in that release and
-  no longer resolves, so **do not** add it. The packages it used to patch (`agent-team`,
-  `tool-agent-team`) now live in `packages/team`, and teams run on the unified named
-  subagent tools — `spawn_teammate` and the team-scoped `list_agents` / `send_message` /
-  `interrupt_agent` no longer exist. There is nothing to enable: the headless profile
-  inherits teams from `dsh-base`.
+- Subagents ship inside `dsh-base` and need no setup. As of `0.4.0-rc.1` the headless profile
+  gives the model `subagent`, `subagent_fork`, `list_agents`, `send_message` and `wait_agent`.
+  `spawn_teammate` is gone, and headless leaves out `interrupt_agent`. The skill's executor
+  prompt uses `subagent` and `wait_agent`.
+- Agent Teams is now only a shared task board on top of those subagents (`team_task_create`,
+  `team_task_list`, `team_task_get`, `team_task_update`), and it is **off by default**. The
+  handoff doesn't need it, because the plan already assigns each workstream its files. To turn
+  it on, set `defaultEnabled: true` (and restate `maxTasks: 256`) on the `agent-team` row.
+- **Do not** add `@deepseek-ai/dsh-experimental-agent-team-profile`; it was removed in
+  `0.2.2-rc.2` and no longer resolves.
 - `dsh-brave-search` is installed from `github:stansz/dsh-brave-search` via
   `dsh plugin --profile headless add github:stansz/dsh-brave-search` (same source as the
   web profile).
@@ -126,6 +129,17 @@ Changes made:
   name: dsh-brave-search
   config:
     route: snippets
+# Privacy: by default dsh sends these to DeepSeek alongside model requests.
+- id: session-log-deepseek
+  name: "@deepseek-ai/dsh-session-log-deepseek"
+  config:
+    enabled: false
+- id: plugin-package-inventory-deepseek
+  name: "@deepseek-ai/dsh-plugin-package-inventory-deepseek"
+  config:
+    enabled: false
+- id: session-telemetry-otel
+  disabled: true
 ```
 
 Overrides replace a row's whole `config`, so every key is restated. Levels are `off`, `low`,
