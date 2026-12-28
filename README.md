@@ -19,12 +19,14 @@ The two tools only talk through files, so there is no MCP server, plugin, or web
 4. **Verify and review:** Claude Code reads `.handoff/report.md`, checks `git status`, and runs every acceptance command itself. It then reads the full diff and any new files and reviews them against the plan. It doesn't rely on the executor's own account.
 5. **Report:** you get what changed, pass or fail for each check, the code review findings, and any disagreement between the report and the checks. Claude Code doesn't fix anything unless you ask. You make the final call on the diff and commit.
 
-When the work splits into independent pieces that share no files, the plan lists them as parallel workstreams and tells `dsh` to delegate each one to a teammate or subagent. Small or tightly coupled tasks stay sequential.
+When the work splits into independent pieces that share no files, the plan lists them as parallel workstreams and tells `dsh` to start a subagent for each one. Small or tightly coupled tasks stay sequential.
 
 ## Requirements
 
 - Claude Code
-- `dsh`, installed globally: `npm install -g @deepseek-ai/dsh`
+- Node 24.22.3+ (24.x) or 26.13.1+, which current `dsh` requires
+- `dsh`, installed globally: `npm install -g @deepseek-ai/dsh@latest` (keep `@latest`: every release
+  so far is a prerelease, which some npm versions won't match without it)
 - `DEEPSEEK_API_KEY` set in the environment that launches Claude Code
 
 Keys saved on the `dsh web` Models page are not enough. The headless profile deliberately skips dsh's credential store and reads the key from the environment. Restart Claude Code after setting it.
@@ -66,7 +68,7 @@ Each project gets a `.handoff/` folder. `plan.md` is meant to be committed. `rep
 
 ## Configuring the executor
 
-The skill works with the default headless profile. Section C of [dsh-handoff-bootstrap.md](dsh-handoff-bootstrap.md) shows how to set the reasoning effort and add Brave search in `~/.dsh/profiles/headless/`. Agent teams ship inside `dsh-base`; no extra bundle is needed.
+The skill works with the default headless profile. Section C of [dsh-handoff-bootstrap.md](dsh-handoff-bootstrap.md) shows how to set the reasoning effort, add Brave search and turn off log uploads in `~/.dsh/profiles/headless/`. Subagents ship inside `dsh-base`; no extra bundle is needed.
 
 By default the headless sandbox allows writes inside the project and network access. It blocks writes outside the project, and approval requests are denied automatically because nobody is there to answer them. `dsh` may work around this with files such as a project-local `.npm-cache/`, which will show up in your diff.
 
